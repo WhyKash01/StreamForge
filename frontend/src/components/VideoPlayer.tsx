@@ -68,11 +68,23 @@ export default function VideoPlayer({
   const [currentLevel, setCurrentLevel] = useState<number>(-1);
   const [showSettings, setShowSettings] = useState(false);
 
+  // Keep latest callbacks in refs so parent re-renders (like/subscribe) never re-init HLS or reset playback progress
+  const onEndedRef = useRef(onEnded);
+  const onErrorRef = useRef(onError);
+  useEffect(() => {
+    onEndedRef.current = onEnded;
+    onErrorRef.current = onError;
+  }, [onEnded, onError]);
+
   // Format Time Helper
   const formatTime = (time: number) => {
-    if (isNaN(time) || !isFinite(time)) return '0:00';
-    const m = Math.floor(time / 60);
+    if (isNaN(time) || !isFinite(time) || time < 0) return '0:00';
+    const h = Math.floor(time / 3600);
+    const m = Math.floor((time % 3600) / 60);
     const s = Math.floor(time % 60);
+    if (h > 0) {
+      return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    }
     return `${m}:${s.toString().padStart(2, '0')}`;
   };
 
@@ -110,7 +122,7 @@ export default function VideoPlayer({
             setPlayerState('playing');
           } else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
             console.warn('[VideoPlayer] WebRTC connection failed/dropped, falling back to HLS');
-            if (onError) onError('WebRTC connection dropped');
+            if (onErrorRef.current) onErrorRef.current('WebRTC connection dropped');
             if (!isDestroyed) setActiveProtocol('hls');
           }
         };
@@ -199,7 +211,7 @@ export default function VideoPlayer({
               if (mode === 'vod') {
                 // Hard error for VOD
                 setPlayerState('error');
-                if (onError) onError('Video not found or network error.');
+                if (onErrorRef.current) onErrorRef.current('Video not found or network error.');
               } else {
                 // Live mode: Might be waiting for broadcast to start, or mid-stream disconnect
                 if (video.readyState === 0 && video.currentTime === 0) {
@@ -212,12 +224,12 @@ export default function VideoPlayer({
                 } else {
                   // Mid-stream stall. HLS.js will natively attempt to recover and reconnect.
                   // Notify parent to trigger status polling in case broadcast ended.
-                  if (onError) onError('Live stream stalled');
+                  if (onErrorRef.current) onErrorRef.current('Live stream stalled');
                 }
               }
             } else {
               setPlayerState('error');
-              if (onError) onError('Playback Error: ' + data.type);
+              if (onErrorRef.current) onErrorRef.current('Playback Error: ' + data.type);
             }
           }
         });
@@ -236,7 +248,7 @@ export default function VideoPlayer({
       if (retryTimeoutRef.current) clearTimeout(retryTimeoutRef.current);
       if (liveSyncIntervalRef.current) clearInterval(liveSyncIntervalRef.current);
     };
-  }, [activeProtocol, src, mode, autoPlay, onError, onEnded]);
+  }, [activeProtocol, src, mode, autoPlay]);
 
   // --- Autoplay Policy ---
   const attemptPlay = async () => {
@@ -274,7 +286,7 @@ export default function VideoPlayer({
     const onDurationChange = () => setDuration(video.duration);
     const onEndedNative = () => {
       setPlayerState('ended');
-      if (onEnded) onEnded();
+      if (onEndedRef.current) onEndedRef.current();
     };
 
     video.addEventListener('play', onPlay);
@@ -290,7 +302,7 @@ export default function VideoPlayer({
       video.removeEventListener('durationchange', onDurationChange);
       video.removeEventListener('ended', onEndedNative);
     };
-  }, [isScrubbing, onEnded]);
+  }, [isScrubbing]);
 
   // --- Live Sync Tracker ---
   useEffect(() => {
@@ -587,7 +599,7 @@ export default function VideoPlayer({
         className={`absolute bottom-0 left-0 right-0 bg-linear-to-t from-black/90 via-black/40 to-transparent pt-16 pb-4 px-4 transition-opacity duration-300 z-30 ${showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
       >
         {/* Scrubber */}
-        {true && (
+        {mode !== 'live' && (
           <div className="w-full h-4 mb-2 group/scrubber cursor-pointer relative"
                ref={scrubberRef}
                onPointerDown={onScrubberPointerDown}

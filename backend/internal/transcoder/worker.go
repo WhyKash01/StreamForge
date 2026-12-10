@@ -54,12 +54,13 @@ var (
 	isNvencSupported bool
 )
 
-// isHardwareNVENCSupported detects whether NVIDIA NVENC hardware acceleration is present
+// isHardwareNVENCSupported verifies at runtime whether NVIDIA NVENC can actually initialize and encode
 func isHardwareNVENCSupported() bool {
 	nvencCheckOnce.Do(func() {
-		cmd := exec.Command("ffmpeg", "-encoders")
-		out, err := cmd.Output()
-		if err == nil && strings.Contains(string(out), "h264_nvenc") {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, "ffmpeg", "-y", "-f", "lavfi", "-i", "color=c=black:s=256x256:d=0.1", "-frames:v", "1", "-c:v", "h264_nvenc", "-f", "null", "-")
+		if err := cmd.Run(); err == nil {
 			isNvencSupported = true
 		}
 	})

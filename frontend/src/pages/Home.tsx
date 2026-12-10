@@ -7,6 +7,17 @@ import type { RootState } from '../store/store';
 import { setVideos, setLoading } from '../store/slices/appSlice';
 import type { DBVideo } from '../store/slices/appSlice';
 
+function formatDuration(seconds?: number): string {
+  if (!seconds || seconds <= 0) return '';
+  const hrs = Math.floor(seconds / 3600);
+  const mins = Math.floor((seconds % 3600) / 60);
+  const secs = Math.floor(seconds % 60);
+  if (hrs > 0) {
+    return `${hrs}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  }
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
 function timeAgo(dateString: string): string {
   const now = new Date();
   const date = new Date(dateString);
@@ -290,12 +301,41 @@ export default function Home() {
             {[...Array(8)].map((_, i) => <SkeletonCard key={i} />)}
           </div>
         ) : displayVideos.length === 0 ? (
-          <div className="text-center py-16 bg-zinc-900/50 rounded-2xl border border-zinc-800/50 mt-4">
-            <VideoIcon className="w-12 h-12 text-zinc-700 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-zinc-300 mb-2">No videos found</h3>
-            <p className="text-zinc-500 text-sm max-w-md mx-auto">
-              There are no videos matching the selected category.
+          <div className="text-center py-20 px-6 bg-gradient-to-b from-zinc-900/70 to-zinc-950/70 rounded-2xl border border-zinc-800/70 mt-4 shadow-xl">
+            <div className="w-16 h-16 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mx-auto mb-5 shadow-inner">
+              <VideoIcon className="w-8 h-8 text-rose-500/80" />
+            </div>
+            <h3 className="text-xl font-bold text-zinc-100 mb-2">
+              {searchQ ? `No results for "${searchQ}"` : activeCategory === 'live' ? 'No live streams or replays yet' : 'No videos yet'}
+            </h3>
+            <p className="text-zinc-400 text-sm max-w-md mx-auto mb-6">
+              {searchQ || activeCategory !== 'all'
+                ? 'Try clearing your filter or be the first to publish content here.'
+                : 'Ready to record your demo! Upload a video or start a live broadcast from Studio.'}
             </p>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {(searchQ || activeCategory !== 'all') && (
+                <button
+                  onClick={() => setSearchParams({})}
+                  className="px-5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-sm font-semibold border border-zinc-700 transition-all cursor-pointer"
+                >
+                  Show All Content
+                </button>
+              )}
+              <Link
+                to="/upload"
+                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold shadow-lg shadow-rose-600/25 transition-all"
+              >
+                Upload Video
+              </Link>
+              <Link
+                to="/live"
+                className="px-5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-sm font-semibold border border-zinc-700 transition-all flex items-center gap-2"
+              >
+                <Radio className="w-4 h-4 text-rose-500" />
+                Go Live
+              </Link>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mt-1">
@@ -326,7 +366,7 @@ export default function Home() {
                       </div>
                     ) : (
                       <div className="absolute bottom-2 right-2 bg-black/85 text-white text-[11px] font-bold px-1.5 py-0.5 rounded backdrop-blur-xs flex items-center gap-1">
-                        {video.duration ? `${Math.floor(video.duration / 60)}:${(video.duration % 60).toString().padStart(2, '0')}` : timeAgo(video.CreatedAt)}
+                        {(video.duration ?? 0) > 0 ? formatDuration(video.duration) : timeAgo(video.CreatedAt)}
                       </div>
                     )}
                   </div>

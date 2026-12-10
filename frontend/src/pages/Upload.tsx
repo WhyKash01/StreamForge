@@ -65,7 +65,14 @@ export default function Upload() {
             showToast('Video processing failed. Please check your video format.', 'error');
             clearInterval(intervalId);
           } else if (videoStatus === 'Processing' && progressMsg) {
-            setMessage(progressMsg);
+            const latest = String(progressMsg).split('\r').filter(Boolean).pop() || String(progressMsg);
+            const timeMatch = latest.match(/time=([\d:.]+)/);
+            const speedMatch = latest.match(/speed=\s*([\d.]+x)/);
+            if (timeMatch) {
+              setMessage(`Transcoding... ${timeMatch[1]}${speedMatch ? ` (${speedMatch[1]})` : ''}`);
+            } else {
+              setMessage(latest.trim());
+            }
           }
         } catch (err) {
           console.error("Failed to fetch video status during polling", err);

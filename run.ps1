@@ -1,28 +1,49 @@
 # run.ps1
-# Centralized script to start all StreamForge services on Windows
-# .\run.ps1
-Write-Host "Starting PostgreSQL Database via Docker..." -ForegroundColor Cyan
-docker-compose up -d --build
+# Centralized script to start all StreamForge services via Docker Compose
+# Usage:
+#   .\run.ps1          -> Starts all containers
+#   .\run.ps1 -Build   -> Rebuilds images and starts all containers
+#   .\run.ps1 -Stop    -> Stops all containers (or run .\stop.ps1)
 
-Write-Host "Waiting a few seconds for the database to be ready..." -ForegroundColor Gray
-Start-Sleep -Seconds 3
+param (
+    [switch]$Build,
+    [switch]$Stop
+)
 
-Write-Host "Starting API Gateway & Auth Service (Port 8080)..." -ForegroundColor Green
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd backend; go run cmd/api_gateway/main.go"
+$ErrorActionPreference = "Stop"
 
-Write-Host "Starting Metadata Service (Port 8081)..." -ForegroundColor Yellow
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd backend; go run cmd/metadata_service/main.go"
+if ($Stop) {
+    Write-Host "Stopping all StreamForge containers..." -ForegroundColor Yellow
+    docker compose down
+    Write-Host "All StreamForge containers stopped. (Data volumes preserved.)" -ForegroundColor Green
+    exit 0
+}
 
-Write-Host "Starting Transcoder Worker (Docker Logs)..." -ForegroundColor Blue
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "docker logs --tail 0 -f streamforge-transcoder-1"
+Write-Host "Starting StreamForge Docker stack..." -ForegroundColor Cyan
 
-Write-Host "Starting Vite Frontend..." -ForegroundColor Magenta
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd frontend; npm run dev"
+if ($Build) {
+    docker compose up -d --build
+} else {
+    docker compose up -d
+}
 
-Write-Host "=======================================" -ForegroundColor Cyan
-Write-Host "All services have been launched in separate windows!" -ForegroundColor Cyan
-Write-Host "Frontend: http://localhost:5173" -ForegroundColor Magenta
-Write-Host "API Gateway: http://localhost:8080" -ForegroundColor Green
-Write-Host "Metadata Service: http://localhost:8081" -ForegroundColor Yellow
-Write-Host "Grafana Dashboard: http://localhost:3000 (admin/admin)" -ForegroundColor DarkYellow
-Write-Host "=======================================" -ForegroundColor Cyan
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Failed to start Docker Compose services. Is Docker Desktop running?" -ForegroundColor Red
+    exit 1
+}
+
+Write-Host "Restarting Nginx to ensure fresh upstream container DNS..." -ForegroundColor Gray
+docker compose restart nginx | Out-Null
+
+Write-Host ""
+docker compose ps
+
+Write-Host ""
+Write-Host "=================================================" -ForegroundColor Cyan
+Write-Host "StreamForge is up and running!" -ForegroundColor Green
+Write-Host "  Web App (Nginx)    : http://localhost" -ForegroundColor White
+Write-Host "  MinIO Console      : http://localhost:9001 (minioadmin / minioadmin)" -ForegroundColor Yellow
+Write-Host "  RabbitMQ UI        : http://localhost:15672 (guest / guest)" -ForegroundColor Yellow
+Write-Host "  OBS RTMP Ingest    : rtmp://localhost:1935/live" -ForegroundColor Magenta
+Write-Host "  Stop all servers   : .\stop.ps1  (or .\run.ps1 -Stop)" -ForegroundColor Gray
+Write-Host "=================================================" -ForegroundColor Cyan

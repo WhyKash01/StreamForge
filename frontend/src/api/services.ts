@@ -60,6 +60,14 @@ export const updateVideoApi = async (videoId: string, data: {
 };
 
 /**
+ * Deletes a video owned by the authenticated user.
+ */
+export const deleteVideoApi = async (videoId: number | string) => {
+  const response = await api.delete(`/metadata/videos/${videoId}`);
+  return response.data;
+};
+
+/**
  * Toggles subscription status to a channel.
  */
 export const toggleSubscriptionApi = async (channelId: number) => {

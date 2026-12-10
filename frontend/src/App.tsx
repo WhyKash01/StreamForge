@@ -10,6 +10,7 @@ import Register from './pages/Register';
 import Studio from './pages/Studio';
 import Live from './pages/Live';
 import Channel from './pages/Channel';
+import ManageChannel from './pages/ManageChannel';
 import Subscriptions from './pages/Subscriptions';
 import NotFound from './pages/NotFound';
 import api from './api/axios';
@@ -55,6 +56,7 @@ function App() {
               <Route path="/upload" element={<Studio initialTab="upload" />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
+              <Route path="/channel/manage" element={<ManageChannel />} />
               <Route path="/channel/:username" element={<Channel />} />
               <Route path="/subscriptions" element={<Subscriptions />} />
               <Route path="*" element={<NotFound />} />

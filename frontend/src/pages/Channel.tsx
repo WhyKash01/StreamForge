@@ -146,13 +146,20 @@ export default function Channel() {
             {channel.bio && (
               <p className="text-zinc-300 max-w-2xl text-sm mb-4 line-clamp-2 md:line-clamp-none">{channel.bio}</p>
             )}
-            <div>
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5">
               {currentUser?.username === channel.username ? (
-                <Link to="/studio">
-                  <button className="bg-zinc-800 text-white hover:bg-zinc-700 font-semibold px-4 py-2 rounded-full transition-colors shadow-sm">
-                    Customize channel
-                  </button>
-                </Link>
+                <>
+                  <Link to="/channel/manage">
+                    <button className="bg-rose-600 text-white hover:bg-rose-500 font-semibold px-4 py-2 rounded-full transition-colors shadow-sm cursor-pointer text-sm">
+                      Manage Videos &amp; Channel
+                    </button>
+                  </Link>
+                  <Link to="/studio">
+                    <button className="bg-zinc-800 text-white hover:bg-zinc-700 font-semibold px-4 py-2 rounded-full transition-colors shadow-sm cursor-pointer text-sm">
+                      Studio
+                    </button>
+                  </Link>
+                </>
               ) : (
                 <button 
                   onClick={handleSubscribe}

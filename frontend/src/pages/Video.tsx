@@ -377,6 +377,28 @@ export default function Video() {
     return `${views} views`;
   };
 
+  const formatDuration = (seconds?: number) => {
+    if (!seconds || seconds <= 0) return '';
+    const hrs = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    const secs = Math.floor(seconds % 60);
+    if (hrs > 0) {
+      return `${hrs}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const formatProgressLabel = (raw: string) => {
+    if (!raw) return '';
+    const latest = raw.split('\r').filter(Boolean).pop() || raw;
+    const timeMatch = latest.match(/time=([\d:.]+)/);
+    const speedMatch = latest.match(/speed=\s*([\d.]+x)/);
+    if (timeMatch) {
+      return `Encoding ${timeMatch[1]}${speedMatch ? ` • ${speedMatch[1]}` : ''}`;
+    }
+    return latest.trim();
+  };
+
   const formatDate = (dateStr: string) => {
     if (!dateStr) return '';
     const date = new Date(dateStr);
@@ -401,9 +423,9 @@ export default function Video() {
           <div className="w-10 h-10 border-3 border-zinc-700 border-t-zinc-400 rounded-full animate-spin" />
           <span className="text-zinc-500 text-sm font-medium">Loading player...</span>
         </div>
-      ) : (error || (['Uploading', 'Uploaded'].includes(videoStatus)) || (videoStatus === 'Processing' && meta?.type !== 'Live') || (meta?.type === 'Live' && videoStatus && videoStatus !== 'Live')) ? (
+      ) : (error || (['Uploading', 'Uploaded'].includes(videoStatus)) || (videoStatus === 'Processing' && meta?.type !== 'Live') || (meta?.type === 'Live' && videoStatus && videoStatus !== 'Live' && videoStatus !== 'Done' && videoStatus !== 'Failed')) ? (
         <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center">
-          {(['Uploading', 'Uploaded', 'Processing'].includes(videoStatus) || (meta?.type === 'Live' && videoStatus && videoStatus !== 'Live')) ? (
+          {(['Uploading', 'Uploaded', 'Processing'].includes(videoStatus) || (meta?.type === 'Live' && videoStatus && videoStatus !== 'Live' && videoStatus !== 'Done' && videoStatus !== 'Failed')) ? (
             <div className="flex flex-col items-center">
               <div className="w-12 h-12 border-4 border-rose-500/30 border-t-rose-500 rounded-full animate-spin mb-6" />
               <h3 className="text-xl font-bold text-zinc-100 mb-2">Stream has ended</h3>
@@ -414,7 +436,7 @@ export default function Video() {
               </p>
               {progress && (
                 <div className="mt-2 text-xs font-mono text-emerald-400 bg-emerald-950/30 px-3 py-1.5 rounded-full border border-emerald-500/20">
-                  {progress}
+                  {formatProgressLabel(progress)}
                 </div>
               )}
               <span className="text-xs text-zinc-500 mt-4">The player will automatically load the full VOD replay once finished.</span>
@@ -693,9 +715,9 @@ export default function Video() {
                             <VideoIcon className="w-6 h-6" />
                           </div>
                         )}
-                        {rec.duration && (
+                        {(rec.duration ?? 0) > 0 && (
                           <span className="absolute bottom-1 right-1 bg-black/85 text-[10px] font-bold px-1.5 py-0.5 rounded text-white backdrop-blur-xs">
-                            {Math.floor(rec.duration / 60)}:{(rec.duration % 60).toString().padStart(2, '0')}
+                            {formatDuration(rec.duration)}
                           </span>
                         )}
                       </div>
